@@ -53,6 +53,17 @@ Mastodon-API apps then use the instance's browser sign-in, which offers the prov
 and Allow page. The image compiles the OpenID Connect strategy in at build time (`oidc/mix.lock.add` pins it); with the
 issuer unset it does nothing. `hugmesh-tuwunel` has the same option for Matrix.
 
+- **Who gets in:** anyone who can sign in at the provider can create an account here, even with
+  `AKKOMA_REGISTRATIONS_OPEN=false` (Akkoma's external sign-in does not check it). Use a provider whose users you
+  control, not a public one such as Google, unless every Google account should be able to join.
+- The first sign-in shows Akkoma's "Registration Details" page: pick a nickname (filled in from `preferred_username`
+  when the provider sends one) and email, or connect an existing account with its password.
+- People are matched by the `sub` claim; `AKKOMA_OIDC_UID_CLAIM` picks another. Changing it later orphans existing links.
+- The redirect URI is built from `AKKOMA_SCHEME`, `AKKOMA_HOST` and `AKKOMA_PORT`. A reverse proxy in front must pass
+  the original `Host` header through.
+- A local trial over plain http (`AKKOMA_SCHEME=http`, a provider at `http://...`) also needs
+  `AKKOMA_OIDC_ALLOW_HTTP=true`; never set it on a public instance.
+
 ## Run it as a Tor onion service only
 
 For an instance that should be reachable **only** through Tor, with an address it creates for itself:
