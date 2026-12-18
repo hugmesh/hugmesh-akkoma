@@ -57,3 +57,22 @@ config :pleroma, Pleroma.Mailer,
   tls: String.to_atom(System.get_env("AKKOMA_SMTP_TLS") || "if_available"),
   auth: :always,
   retries: 2
+
+# Single sign-on with any OpenID Connect provider (Keycloak, Authentik, Casdoor, Dex, Google, ...). Off unless
+# AKKOMA_OIDC_ISSUER is set. Register the redirect URI  <instance URL>/oauth/oidcc/callback  at the provider.
+#   AKKOMA_OIDC_ISSUER         the provider's issuer URL (its /.well-known/openid-configuration)
+#   AKKOMA_OIDC_CLIENT_ID, AKKOMA_OIDC_CLIENT_SECRET
+#   AKKOMA_OIDC_UID_CLAIM      claim that identifies the person (default preferred_username)
+if (oidc_issuer = System.get_env("AKKOMA_OIDC_ISSUER")) not in [nil, ""] do
+  config :ueberauth_oidcc, :issuers, [%{name: :hugmesh_oidc, issuer: oidc_issuer}]
+
+  config :ueberauth_oidcc, :providers,
+    oidcc: [
+      issuer: :hugmesh_oidc,
+      client_id: System.get_env("AKKOMA_OIDC_CLIENT_ID") || raise("AKKOMA_OIDC_CLIENT_ID is not set"),
+      client_secret: System.get_env("AKKOMA_OIDC_CLIENT_SECRET") || raise("AKKOMA_OIDC_CLIENT_SECRET is not set"),
+      scopes: ["openid", "profile", "email"],
+      userinfo: true,
+      uid_field: System.get_env("AKKOMA_OIDC_UID_CLAIM", "preferred_username")
+    ]
+end

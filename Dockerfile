@@ -51,7 +51,8 @@ ARG REBAR3_SHA512=518c2956c6a73a3522fd13b5c2a031c7524ee753c956161d37a38803be568e
 ENV MIX_ENV=prod \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
-    ERL_FLAGS="+JMsingle true"
+    ERL_FLAGS="+JMsingle true" \
+    OAUTH_CONSUMER_STRATEGIES="oidcc:ueberauth_oidcc"
 # ERL_FLAGS, build stage only (the runtime stage does not inherit it): the release
 # workflow builds linux/arm64 under QEMU, where the BEAM JIT's default dual-mapped
 # code memory is known to crash the compiler; single mapping is the usual
@@ -82,6 +83,11 @@ RUN set -eux; \
 COPY mrf/force_local_for_users_policy.ex lib/pleroma/web/activity_pub/mrf/force_local_for_users_policy.ex
 COPY hugmesh-env.sh /tmp/hugmesh-env.sh
 COPY hugmesh-vm.args /tmp/hugmesh-vm.args
+# Single sign-on with any OpenID Connect provider: Akkoma compiles its OAuth consumer strategies in at build
+# time (OAUTH_CONSUMER_STRATEGIES, read by mix.exs and config.exs). oidc/mix.lock.add pins exactly the
+# three packages that adds (oidcc, telemetry_registry, ueberauth_oidcc) with their hex checksums, so
+# --check-locked below still proves the lock. Inert until AKKOMA_OIDC_ISSUER is set at run time.
+COPY oidc/mix.lock.add /tmp/mix.lock.add
 RUN set -eux; \
     cat /tmp/hugmesh-env.sh >> rel/env.sh.eex; \
     cat /tmp/hugmesh-vm.args >> rel/vm.args.eex; \
@@ -91,6 +97,7 @@ RUN set -eux; \
     mix local.hex "$HEX_VERSION" --force; \
     case "$REBAR3_URL" in */rebar3-"$REBAR3_VERSION"-otp-*) ;; *) echo "REBAR3_URL does not name rebar3 $REBAR3_VERSION" >&2; exit 1 ;; esac; \
     mix local.rebar rebar3 "$REBAR3_URL" --sha512 "$REBAR3_SHA512" --force; \
+    sed -i '$d' mix.lock; cat /tmp/mix.lock.add >> mix.lock; echo '}' >> mix.lock; \
     mix deps.get --only prod --check-locked; \
     mix release --path /opt/akkoma; \
     rm -f /opt/akkoma/releases/COOKIE; \

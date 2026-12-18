@@ -44,6 +44,15 @@ A status posted by someone else shows in an open page within a fraction of a sec
 standalone-only: `HUGMESH_WEB_STREAM_BRIDGE=false` removes it, and inside HugMesh the UI keeps using the mesh's own
 gateway and BFF proxy, unchanged (the UI's stream code is not modified).
 
+## Single sign-on (standalone)
+
+Sign people in with any OpenID Connect provider (Keycloak, Authentik, Casdoor, Dex, Google, ...); nothing from the rest
+of HugMesh is needed. Set `AKKOMA_OIDC_ISSUER`, `AKKOMA_OIDC_CLIENT_ID` and `AKKOMA_OIDC_CLIENT_SECRET` in `.env` and
+register the redirect URI `https://<AKKOMA_HOST>/oauth/oidcc/callback` at the provider. Tokodon and the other
+Mastodon-API apps then use the instance's browser sign-in, which offers the provider; the provider shows its own sign-in
+and Allow page. The image compiles the OpenID Connect strategy in at build time (`oidc/mix.lock.add` pins it); with the
+issuer unset it does nothing. `hugmesh-tuwunel` has the same option for Matrix.
+
 ## Run it as a Tor onion service only
 
 For an instance that should be reachable **only** through Tor, with an address it creates for itself:
