@@ -89,4 +89,8 @@ if (oidc_issuer = System.get_env("AKKOMA_OIDC_ISSUER")) not in [nil, ""] do
       userinfo: true,
       uid_field: System.get_env("AKKOMA_OIDC_UID_CLAIM", "sub")
     ]
+else
+  # The strategy is compiled in (OAUTH_CONSUMER_STRATEGIES at build time), so without this the sign-in page
+  # would offer "Sign in with external provider" with no provider behind it.
+  config :pleroma, :auth, oauth_consumer_strategies: []
 end
