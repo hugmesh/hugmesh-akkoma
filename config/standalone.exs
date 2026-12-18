@@ -64,8 +64,16 @@ config :pleroma, Pleroma.Mailer,
 #   AKKOMA_OIDC_CLIENT_ID, AKKOMA_OIDC_CLIENT_SECRET
 #   AKKOMA_OIDC_UID_CLAIM      claim that identifies the person (default sub: stable and always present;
 #                              preferred_username is optional, Dex sends none, and a rename would orphan the account)
+#   AKKOMA_OIDC_ALLOW_HTTP     "true" accepts an http:// issuer (oidcc refuses one otherwise); a local trial only
 if (oidc_issuer = System.get_env("AKKOMA_OIDC_ISSUER")) not in [nil, ""] do
-  config :ueberauth_oidcc, :issuers, [%{name: :hugmesh_oidc, issuer: oidc_issuer}]
+  oidc_issuer_worker =
+    if System.get_env("AKKOMA_OIDC_ALLOW_HTTP") == "true",
+      do: %{provider_configuration_opts: %{quirks: %{allow_unsafe_http: true}}},
+      else: %{}
+
+  config :ueberauth_oidcc, :issuers, [
+    Map.merge(%{name: :hugmesh_oidc, issuer: oidc_issuer}, oidc_issuer_worker)
+  ]
 
   config :ueberauth_oidcc, :providers,
     oidcc: [
