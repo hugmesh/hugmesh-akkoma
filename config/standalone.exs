@@ -72,6 +72,11 @@ if (oidc_issuer = System.get_env("AKKOMA_OIDC_ISSUER")) not in [nil, ""] do
       issuer: :hugmesh_oidc,
       client_id: System.get_env("AKKOMA_OIDC_CLIENT_ID") || raise("AKKOMA_OIDC_CLIENT_ID is not set"),
       client_secret: System.get_env("AKKOMA_OIDC_CLIENT_SECRET") || raise("AKKOMA_OIDC_CLIENT_SECRET is not set"),
+      # Fixed, not derived from the request: Akkoma's providers carry callback_params: ["state"], so the
+      # derived URI gains ?state=<the provider's state> on the callback and no longer matches the one the
+      # authorize request sent; the provider then refuses the code exchange.
+      redirect_uri:
+        "#{scheme}://#{host}#{if port in [80, 443], do: "", else: ":#{port}"}/oauth/oidcc/callback",
       scopes: ["openid", "profile", "email"],
       userinfo: true,
       uid_field: System.get_env("AKKOMA_OIDC_UID_CLAIM", "sub")
