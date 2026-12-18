@@ -219,6 +219,19 @@ class WebApplicationTest {
     }
 
     @Test
+    void passthroughForwardsAkkomasJsonCookieVerbatim() {
+        // Akkoma's OAuth consumer sign-in keeps its state in a cookie whose value is raw JSON; a strict
+        // cookie parser drops it, and the provider's callback then fails with a 500.
+        AKKOMA.seen.clear();
+        String state = "akkoma_oauth_state={\"client_id\":\"c\",\"redirect_uri\":\"urn:ietf:wg:oauth:2.0:oob\",\"scope\":\"read\"}";
+        web.get().uri("/oauth/oidcc/callback?code=x&state=y")
+                .header(HttpHeaders.COOKIE, state + "; " + SessionStore.STATE_COOKIE + "=ours; _ueberauth_strategy_oidcc=abc")
+                .exchange().expectStatus().isOk();
+        String forwarded = AKKOMA.last("/oauth/oidcc/callback").cookie();
+        assertThat(forwarded).contains(state).contains("_ueberauth_strategy_oidcc=abc").doesNotContain("ours");
+    }
+
+    @Test
     void federationAndMediaPathsReachAkkoma() {
         for (String p : List.of("/.well-known/webfinger?resource=acct:alice@social.test", "/nodeinfo/2.1.json", "/users/alice",
                 "/media/abc.png", "/oauth/authorize?client_id=x", "/inbox")) {

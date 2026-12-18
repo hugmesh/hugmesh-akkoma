@@ -9,7 +9,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.buffer.DataBuffer;
-import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -170,13 +169,22 @@ public class ProxyFilter implements WebFilter {
     }
 
     /** Cookies for Akkoma on a passthrough request: everything except this service's own. */
+    /**
+     * The browser's cookies for Akkoma, without ours, as the browser sent them. Taken from the raw header, not
+     * from the parsed cookies: the strict parser drops a value it calls invalid, and Akkoma's OAuth consumer
+     * sign-in keeps its state in a cookie whose value is raw JSON (akkoma_oauth_state).
+     */
     private static String foreignCookies(ServerHttpRequest req) {
         StringBuilder sb = new StringBuilder();
-        for (List<HttpCookie> list : req.getCookies().values()) {
-            for (HttpCookie c : list) {
-                if (c.getName().equals(SessionStore.COOKIE) || c.getName().equals(SessionStore.STATE_COOKIE)) continue;
+        for (String header : req.getHeaders().getOrEmpty(HttpHeaders.COOKIE)) {
+            for (String pair : header.split(";")) {
+                String p = pair.strip();
+                if (p.isEmpty()) continue;
+                int eq = p.indexOf('=');
+                String name = (eq < 0 ? p : p.substring(0, eq)).strip();
+                if (name.equals(SessionStore.COOKIE) || name.equals(SessionStore.STATE_COOKIE)) continue;
                 if (sb.length() > 0) sb.append("; ");
-                sb.append(c.getName()).append('=').append(c.getValue());
+                sb.append(p);
             }
         }
         return sb.toString();

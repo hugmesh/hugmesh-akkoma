@@ -33,6 +33,12 @@ x-akkoma: &akkoma
     AKKOMA_SMTP_PORT: ${AKKOMA_SMTP_PORT:-587}
     AKKOMA_SMTP_USER: ${AKKOMA_SMTP_USER:-}
     AKKOMA_SMTP_PASSWORD: ${AKKOMA_SMTP_PASSWORD:-}
+    # Single sign-on (any OpenID Connect provider); off while the issuer is empty. See config/standalone.exs.
+    AKKOMA_OIDC_ISSUER: ${AKKOMA_OIDC_ISSUER:-}
+    AKKOMA_OIDC_CLIENT_ID: ${AKKOMA_OIDC_CLIENT_ID:-}
+    AKKOMA_OIDC_CLIENT_SECRET: ${AKKOMA_OIDC_CLIENT_SECRET:-}
+    AKKOMA_OIDC_UID_CLAIM: ${AKKOMA_OIDC_UID_CLAIM:-sub}
+    AKKOMA_OIDC_ALLOW_HTTP: ${AKKOMA_OIDC_ALLOW_HTTP:-false}
     AKKOMA_SMTP_FROM: ${AKKOMA_SMTP_FROM:-}
   read_only: true
   tmpfs: [/tmp]

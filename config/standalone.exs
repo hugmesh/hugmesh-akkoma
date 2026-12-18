@@ -57,3 +57,40 @@ config :pleroma, Pleroma.Mailer,
   tls: String.to_atom(System.get_env("AKKOMA_SMTP_TLS") || "if_available"),
   auth: :always,
   retries: 2
+
+# Single sign-on with any OpenID Connect provider (Keycloak, Authentik, Casdoor, Dex, Google, ...). Off unless
+# AKKOMA_OIDC_ISSUER is set. Register the redirect URI  <instance URL>/oauth/oidcc/callback  at the provider.
+#   AKKOMA_OIDC_ISSUER         the provider's issuer URL (its /.well-known/openid-configuration)
+#   AKKOMA_OIDC_CLIENT_ID, AKKOMA_OIDC_CLIENT_SECRET
+#   AKKOMA_OIDC_UID_CLAIM      claim that identifies the person (default sub: stable and always present;
+#                              preferred_username is optional, Dex sends none, and a rename would orphan the account)
+#   AKKOMA_OIDC_ALLOW_HTTP     "true" accepts an http:// issuer (oidcc refuses one otherwise); a local trial only
+if (oidc_issuer = System.get_env("AKKOMA_OIDC_ISSUER")) not in [nil, ""] do
+  oidc_issuer_worker =
+    if System.get_env("AKKOMA_OIDC_ALLOW_HTTP") == "true",
+      do: %{provider_configuration_opts: %{quirks: %{allow_unsafe_http: true}}},
+      else: %{}
+
+  config :ueberauth_oidcc, :issuers, [
+    Map.merge(%{name: :hugmesh_oidc, issuer: oidc_issuer}, oidc_issuer_worker)
+  ]
+
+  config :ueberauth_oidcc, :providers,
+    oidcc: [
+      issuer: :hugmesh_oidc,
+      client_id: System.get_env("AKKOMA_OIDC_CLIENT_ID") || raise("AKKOMA_OIDC_CLIENT_ID is not set"),
+      client_secret: System.get_env("AKKOMA_OIDC_CLIENT_SECRET") || raise("AKKOMA_OIDC_CLIENT_SECRET is not set"),
+      # Fixed, not derived from the request: Akkoma's providers carry callback_params: ["state"], so the
+      # derived URI gains ?state=<the provider's state> on the callback and no longer matches the one the
+      # authorize request sent; the provider then refuses the code exchange.
+      redirect_uri:
+        "#{scheme}://#{host}#{if port in [80, 443], do: "", else: ":#{port}"}/oauth/oidcc/callback",
+      scopes: ["openid", "profile", "email"],
+      userinfo: true,
+      uid_field: System.get_env("AKKOMA_OIDC_UID_CLAIM", "sub")
+    ]
+else
+  # The strategy is compiled in (OAUTH_CONSUMER_STRATEGIES at build time), so without this the sign-in page
+  # would offer "Sign in with external provider" with no provider behind it.
+  config :pleroma, :auth, oauth_consumer_strategies: []
+end

@@ -44,6 +44,26 @@ A status posted by someone else shows in an open page within a fraction of a sec
 standalone-only: `HUGMESH_WEB_STREAM_BRIDGE=false` removes it, and inside HugMesh the UI keeps using the mesh's own
 gateway and BFF proxy, unchanged (the UI's stream code is not modified).
 
+## Single sign-on (standalone)
+
+Sign people in with any OpenID Connect provider (Keycloak, Authentik, Casdoor, Dex, Google, ...); nothing from the rest
+of HugMesh is needed. Set `AKKOMA_OIDC_ISSUER`, `AKKOMA_OIDC_CLIENT_ID` and `AKKOMA_OIDC_CLIENT_SECRET` in `.env` and
+register the redirect URI `https://<AKKOMA_HOST>/oauth/oidcc/callback` at the provider. Tokodon and the other
+Mastodon-API apps then use the instance's browser sign-in, which offers the provider; the provider shows its own sign-in
+and Allow page. The image compiles the OpenID Connect strategy in at build time (`oidc/mix.lock.add` pins it); with the
+issuer unset it does nothing. `hugmesh-tuwunel` has the same option for Matrix.
+
+- **Who gets in:** anyone who can sign in at the provider can create an account here, even with
+  `AKKOMA_REGISTRATIONS_OPEN=false` (Akkoma's external sign-in does not check it). Use a provider whose users you
+  control, not a public one such as Google, unless every Google account should be able to join.
+- The first sign-in shows Akkoma's "Registration Details" page: pick a nickname (filled in from `preferred_username`
+  when the provider sends one) and email, or connect an existing account with its password.
+- People are matched by the `sub` claim; `AKKOMA_OIDC_UID_CLAIM` picks another. Changing it later orphans existing links.
+- The redirect URI is built from `AKKOMA_SCHEME`, `AKKOMA_HOST` and `AKKOMA_PORT`. A reverse proxy in front must pass
+  the original `Host` header through.
+- A local trial over plain http (`AKKOMA_SCHEME=http`, a provider at `http://...`) also needs
+  `AKKOMA_OIDC_ALLOW_HTTP=true`; never set it on a public instance.
+
 ## Run it as a Tor onion service only
 
 For an instance that should be reachable **only** through Tor, with an address it creates for itself:
