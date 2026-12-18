@@ -62,7 +62,8 @@ config :pleroma, Pleroma.Mailer,
 # AKKOMA_OIDC_ISSUER is set. Register the redirect URI  <instance URL>/oauth/oidcc/callback  at the provider.
 #   AKKOMA_OIDC_ISSUER         the provider's issuer URL (its /.well-known/openid-configuration)
 #   AKKOMA_OIDC_CLIENT_ID, AKKOMA_OIDC_CLIENT_SECRET
-#   AKKOMA_OIDC_UID_CLAIM      claim that identifies the person (default preferred_username)
+#   AKKOMA_OIDC_UID_CLAIM      claim that identifies the person (default sub: stable and always present;
+#                              preferred_username is optional, Dex sends none, and a rename would orphan the account)
 if (oidc_issuer = System.get_env("AKKOMA_OIDC_ISSUER")) not in [nil, ""] do
   config :ueberauth_oidcc, :issuers, [%{name: :hugmesh_oidc, issuer: oidc_issuer}]
 
@@ -73,6 +74,6 @@ if (oidc_issuer = System.get_env("AKKOMA_OIDC_ISSUER")) not in [nil, ""] do
       client_secret: System.get_env("AKKOMA_OIDC_CLIENT_SECRET") || raise("AKKOMA_OIDC_CLIENT_SECRET is not set"),
       scopes: ["openid", "profile", "email"],
       userinfo: true,
-      uid_field: System.get_env("AKKOMA_OIDC_UID_CLAIM", "preferred_username")
+      uid_field: System.get_env("AKKOMA_OIDC_UID_CLAIM", "sub")
     ]
 end
